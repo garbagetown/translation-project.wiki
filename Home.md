@@ -4,7 +4,14 @@ TODO
 ## po4a
 
 
-## 別ドキュメントの取り込み
+## other docs
+
+https://github.com/playframework-ja/translation-project/issues/1322
+
+- [ ] twirl
+- [ ] play-ebean
+- [ ] play-slick
+- [ ] anorm
 
 
 ## 2.5.x
