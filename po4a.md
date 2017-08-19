@@ -3,6 +3,7 @@ po4a
 
 ## install
 
+vagrant trusty64
 ```sh
 # garbagetown @ garbagetown in ~/Desktop/trusty [5:45:54] 
 $ cat Vagrantfile 
@@ -26,11 +27,13 @@ Vagrant.configure("2") do |config|
 # garbagetown @ garbagetown in ~/Desktop/trusty [5:45:58] 
 $ vagrant up
 (snip)
+
 # garbagetown @ garbagetown in ~/Desktop/trusty [5:51:44] 
 $ vagrant ssh
 Welcome to Ubuntu 14.04.5 LTS (GNU/Linux 3.13.0-125-generic x86_64)
 (snip)
 ```
+
 install git.
 ```sh
 ~$ which git
