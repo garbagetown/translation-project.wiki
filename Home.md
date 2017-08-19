@@ -16,7 +16,7 @@ TODO
 
 ## other docs
 
-https://github.com/playframework-ja/translation-project/issues/1322
+- https://github.com/playframework-ja/translation-project/issues/1322
 
 - [ ] twirl
 - [ ] play-ebean
