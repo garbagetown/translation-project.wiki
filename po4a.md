@@ -300,7 +300,4 @@ The gettextization failed (once again). Don't give up, gettextizing is a subtle 
 translators.
 Please refer to the po4a(7) documentation, the section "HOWTO convert a pre-existing translation to po4a?" contains several hints to help you in your task
 xargs: po4a-gettextize: exited with status 255; aborting
-vagrant@vagrant-ubuntu-trusty-64:/vagrant$ git status
-fatal: Not a git repository (or any parent up to mount point /vagrant)
-Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
 ```
