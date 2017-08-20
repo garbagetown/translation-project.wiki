@@ -3,7 +3,7 @@ po4a
 
 ## install
 
-vagrant trusty64
+Vagrant で Ubuntu の仮想マシンを作ってログインする。
 ```sh
 # garbagetown @ garbagetown in ~/Desktop/trusty [5:45:54] 
 $ cat Vagrantfile 
@@ -34,34 +34,34 @@ Welcome to Ubuntu 14.04.5 LTS (GNU/Linux 3.13.0-125-generic x86_64)
 (snip)
 ```
 
-install git.
+git がないのでインストールする。
 ```sh
-~$ which git
+vagrant@vagrant-ubuntu-trusty-64:~$ which git
 
-~$ sudo apt-get install git
+vagrant@vagrant-ubuntu-trusty-64:~$ sudo apt-get install git
 (snip)
-~$ which git
+vagrant@vagrant-ubuntu-trusty-64:~$ which git
 /usr/bin/git
 ```
 
-install po4a.
+po4a も apt-get でインストールできる。
 ```sh
-~$ apt-cache search po4a
+vagrant@vagrant-ubuntu-trusty-64:~$ apt-cache search po4a
 po4a - tools for helping translation of documentation
 dl10n - Debian infrastructure and tools for localization
 sisu - documents - structuring, publishing in multiple formats and search
 
-~$ sudo apt-get install po4a
+vagrant@vagrant-ubuntu-trusty-64:~$ sudo apt-get install po4a
 (snip)
-~$ which po4a
+vagrant@vagrant-ubuntu-trusty-64:~$ which po4a
 /usr/bin/po4a
 ```
 
 ## clone 
 
-play のドキュメントだけ clone する。
+playframework のドキュメントを clone して manual ディレクトリのみ追跡する。
 ```sh
-~$ cd /vagrant/
+vagrant@vagrant-ubuntu-trusty-64:~$ cd /vagrant/
 
 /vagrant$ git clone https://github.com/playframework/playframework.git
 (snip)
@@ -72,151 +72,203 @@ play のドキュメントだけ clone する。
 /vagrant/playframework$ git read-tree -m -u HEAD
 ```
 
-以下のようなディレクトリ構成とする。
-```
-./playframework
-./playframework/documentation
-./playframework/documentation/manual
-./translation-project
-./translation-project/documentation
-./translation-project/documentation/manual
-./translation-project/po
-./translation-project/po/manual
-```
-
-翻訳用ディレクトリを作成する。
-- ここでは translation-project ディレクトリを mkdir しているが、本来は playframework-ja から clone する。
-- **TODO** translation-project には `documentation` ディレクトリは不要だった...
-
-```sh 
-/vagrant/playframework$ cd ..
-
-/vagrant$ mkdir translation-project
-
-/vagrant$ find playframework/documentation/manual/ -type d | \
-> sed "s/playframework\///g" | \
-> xargs -i \
-> mkdir -p translation-project/{}
-
-/vagrant$ find playframework/documentation/manual/ -type d | \
-> sed "s/playframework\/documentation\///g" | \
-> xargs -i \
-> mkdir -p translation-project/po/{}
-```
-
-.po ファイルを作る。
+translation-project を clone する。
 ```sh
-/vagrant$ find playframework/documentation/ -name "*.md" | \
-> sed "s/playframework\/documentation\///g" | \
+vagrant@vagrant-ubuntu-trusty-64:~$ cd /vagrant/
+
+vagrant@vagrant-ubuntu-trusty-64:/vagrant$ git clone https://github.com/garbagetown/translation-project.git
+(snip)
+```
+
+
+## po
+
+2.3.x を checkout する。
+```sh
+vagrant@vagrant-ubuntu-trusty-64:/vagrant$ cd playframework/; \
+> git checkout 2.3.x; \
+> git branch; \
+> cd /vagrant/
+Checking out files: 100% (1363/1360), done.
+Switched to branch '2.3.x'
+Your branch is up-to-date with 'origin/2.3.x'.
+* 2.3.x
+  2.4.x
+  2.5.x
+  2.6.x
+  master
+```
+
+po 用ブランチを作る。
+```sh
+vagrant@vagrant-ubuntu-trusty-64:/vagrant$ cd translation-project/; \
+> git checkout 2.3.x; \
+> git checkout -b 2.3.x.po; \
+> git branch; \
+> cd /vagrant/
+vagrant@vagrant-ubuntu-trusty-64:/vagrant$ cd translation-project/; git checkout 2.3.x; git checkout -b 2.3.x.po; git branch; cd /vagrant/
+Branch 2.3.x set up to track remote branch 2.3.x from origin.
+Switched to a new branch '2.3.x'
+Switched to a new branch '2.3.x.po'
+  2.3.x
+* 2.3.x.po
+  2.4.x
+```
+
+po ディレクトリを作成
+```sh
+vagrant@vagrant-ubuntu-trusty-64:/vagrant$ find playframework/documentation/manual/ -type d | \
+> grep -v "\/code" | \
+> grep -v "\/java8code" | \
+> grep -v "\/images" | \
+> sed "s/playframework\/documentation\/manual\///g" | \
+> xargs -i mkdir -p translation-project/po/{}
+```
+
+po ファイルを作成
+```sh
+vagrant@vagrant-ubuntu-trusty-64:/vagrant$ find playframework/documentation/ -name "*.md" | \
+> sed "s/playframework\/documentation\/manual\///g" | \
 > xargs -i \
 > po4a-updatepo -f text -o markdown -M UTF-8 \
-> -m playframework/documentation/{} \
+> -m playframework/documentation/manual/{} \
 > -p translation-project/po/{}_ja.po
+
+vagrant@vagrant-ubuntu-trusty-64:/vagrant$ find playframework/documentation/manual/ -name "*.md" | wc -l
+185
+
+vagrant@vagrant-ubuntu-trusty-64:/vagrant$ find translation-project/po/ -name "*.po" | wc -l
+185
+```
+
+コミット
+```sh
+vagrant@vagrant-ubuntu-trusty-64:/vagrant$ cd translation-project/
+
+vagrant@vagrant-ubuntu-trusty-64:/vagrant/translation-project$ git status
+On branch 2.3.x.po
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	po/
+
+nothing added to commit but untracked files present (use "git add" to track)
+
+vagrant@vagrant-ubuntu-trusty-64:/vagrant/translation-project$ git add po/
+vagrant@vagrant-ubuntu-trusty-64:/vagrant/translation-project$ git commit -m "add po"
+[2.3.x.po 70ae27d] add po
+ 185 files changed, 53494 insertions(+)
+(snip)
 ```
 
 本来はここで翻訳作業を行う。
 
-.po ファイルから翻訳文を作成する。デフォルトで 80% 以上翻訳していないとエラーになるので `-k 0` で強制的に出力。
+後手になってしまったので、断面を揃えるためにいろいろやることがある。
+
+- [ ] 2.3.x の翻訳から po ファイルを作る
+- [ ] 2.4.x の翻訳から po ファイルを作る
+- [ ] 2.4.x の po ファイルから 2.3.x に backport する
+
+
+## 2.4.x backport
+
+2.4.x を checkout する。
 ```sh
-/vagrant$ find playframework/documentation/ -name "*.md" | \
-> sed "s/playframework\/documentation\///g" | \
-> xargs -i \
-> po4a-translate -f text -o markdown -M UTF-8 -k 0 \
-> -m playframework/documentation/{} \
-> -p translation-project/po/{}_ja.po \
-> -l translation-project/documentation/{}
+vagrant@vagrant-ubuntu-trusty-64:/vagrant/translation-project$ cd /vagrant/playframework/
+
+vagrant@vagrant-ubuntu-trusty-64:/vagrant/playframework$ git branch
+* 2.3.x
+  2.4.x
+  2.5.x
+  2.6.x
+  master
+
+vagrant@vagrant-ubuntu-trusty-64:/vagrant/playframework$ git checkout 2.4.x
+Switched to branch '2.4.x'
+Your branch is up-to-date with 'origin/2.4.x'.
+
+vagrant@vagrant-ubuntu-trusty-64:/vagrant/playframework$ git pull origin 2.4.x
+From https://github.com/playframework/playframework
+ * branch            2.4.x      -> FETCH_HEAD
+Already up-to-date.
 ```
 
-- **TODO** index.toc もコピーする必要がある
-
-
-----
-## 翻訳ファイルからのコメントアウト除去
-
-- 旧バージョンの翻訳から .po をリバースして新バージョンの .po にマージしたい
-- 原文のコメントアウトが残っているため po4a-gettextize でリバースできない
-- このため、翻訳ファイルからコメントアウト部分を除去する必要がある。
-
-以下、翻訳ファイルの例。
-
+2.4.x の翻訳ファイルから po ファイルを作成する。
 ```sh
-$ cat manual/Home.md
-<!--- Copyright (C) 2009-2015 Typesafe Inc. <http://www.typesafe.com> -->
-<!--
-# Play %PLAY_VERSION% documentation
--->
-# Play %PLAY_VERSION% ドキュメント
+vagrant@vagrant-ubuntu-trusty-64:/vagrant/playframework$ cd /vagrant/translation-project/
 
-<!--
-> Play is a high-productivity Java and Scala web application framework that integrates the components and APIs you need for modern web application development.
->
-> Play is based on a lightweight, stateless, web-friendly architecture and features predictable and minimal resource consumption (CPU, memory, threads) for highly-scalable applications thanks to its reactive model, based on Iteratee IO.
--->
->Play は、現代の web アプリケーション開発に必要なコンポーネント及び API を統合した生産性の高い Java と Scala の web アプリケーションフレームワークです。
->
-> Play の特徴は、ライトウェイト、ステートレス、web フレンドリーなアーキテクチャであること、機能予測のしやすさです。また、Iteratee IO をベースにしたリアクティブモデルのおかげで、スケーラブルなアプリケーションでも CPU、メモリ、スレッドなどのリソース消費が最小限になっています。
+vagrant@vagrant-ubuntu-trusty-64:/vagrant/translation-project$ git branch
+  2.3.x
+* 2.3.x.po
+  2.4.x
 
-<!--
-- [[What's new in Play 2.4?|Highlights24]] / [[Play 2.4 Migration Guide|Migration24]]
-- [[What's new in Play 2.3?|Highlights23]] / [[Play 2.3 Migration Guide|Migration23]]
-- [[What's new in Play 2.2?|Highlights22]] / [[Play 2.2 Migration Guide|Migration22]]
-- [[What's new in Play 2.1?|Highlights21]] / [[Play 2.1 Migration Guide|Migration21]]
--->
-- [[Play 2.4 の変更点|Highlights24]] / [[Play 2.4 移行ガイド|Migration24]]
-- [[Play 2.3 の変更点|Highlights23]] / [[Play 2.3 移行ガイド|Migration23]]
-- [[Play 2.2 の変更点|Highlights22]] / [[Play 2.2 移行ガイド|Migration22]]
-- [[Play 2.1 の変更点|Highlights21]] / [[Play 2.1 移行ガイド|Migration21]]
+vagrant@vagrant-ubuntu-trusty-64:/vagrant/translation-project$ git checkout 2.4.x
+Switched to branch '2.4.x'
+Your branch is ahead of 'origin/2.4.x' by 40 commits.
+  (use "git push" to publish your local commits)
 
+vagrant@vagrant-ubuntu-trusty-64:/vagrant/translation-project$ git config --list | grep upstream
+remote.upstream.url=https://github.com/playframework-ja/translation-project.git
+remote.upstream.fetch=+refs/heads/*:refs/remotes/upstream/*
 
-@toc@
+vagrant@vagrant-ubuntu-trusty-64:/vagrant/translation-project$ git pull upstream 2.4.x
+From https://github.com/playframework-ja/translation-project
+ * branch            2.4.x      -> FETCH_HEAD
+Already up-to-date.
 
-## モジュールとプラグイン
-
-<!--
-[[Temporary modules directory|ModuleDirectory]]
--->
-[[一時的なモジュールディレクトリ | ModuleDirectory]]
+vagrant@vagrant-ubuntu-trusty-64:/vagrant/translation-project$ git checkout -b 2.4.x.po
+Switched to a new branch '2.4.x.po'
 ```
 
-`<!---` (ハイフンが三つ) で始まる著作権コメントまで消さないよう一旦置換してからその他のコメント部分を削除し、最後に著作権コメントの置換部分を戻す。
-
+po ディレクトリを作る。
 ```sh
-$ cat manual/Home.md | \
-> sed 's/<!---/!!---/' | \
-> sed '/<!--/,/-->/d' | \
-> sed 's/!!---/<!---/'
-<!--- Copyright (C) 2009-2015 Typesafe Inc. <http://www.typesafe.com> -->
-# Play %PLAY_VERSION% ドキュメント
-
->Play は、現代の web アプリケーション開発に必要なコンポーネント及び API を統合した生産性の高い Java と Scala の web アプリケーションフレームワークです。
->
-> Play の特徴は、ライトウェイト、ステートレス、web フレンドリーなアーキテクチャであること、機能予測のしやすさです。また、Iteratee IO をベースにしたリアクティブモデルのおかげで、スケーラブルなアプリケーションでも CPU、メモリ、スレッドなどのリソース消費が最小限になっています。
-
-- [[Play 2.4 の変更点|Highlights24]] / [[Play 2.4 移行ガイド|Migration24]]
-- [[Play 2.3 の変更点|Highlights23]] / [[Play 2.3 移行ガイド|Migration23]]
-- [[Play 2.2 の変更点|Highlights22]] / [[Play 2.2 移行ガイド|Migration22]]
-- [[Play 2.1 の変更点|Highlights21]] / [[Play 2.1 移行ガイド|Migration21]]
-
-
-@toc@
-
-## モジュールとプラグイン
-
-[[一時的なモジュールディレクトリ | ModuleDirectory]]
+vagrant@vagrant-ubuntu-trusty-64:/vagrant/translation-project$ find manual/ -type d | grep -v code | grep -v images | sed "s/manual\///g" | xargs -i mkdir -p po/{}
 ```
 
-上記は cat した内容を置換しているが、ファイルそのものを置換したい場合は
+既存の翻訳ファイルから po ファイルを作る準備をする。
 
+- 既存ファイルからコメントアウトを削除したファイルを作って
+- playframework リポジトリの原文ファイルから
+- po 化する
+
+既存の翻訳ファイルからコメントアウトを除去したファイルを出力する。複数回 `sed` するため `xargs` ではなく `for` する。念のため `.bak` を作っておく。
 ```sh
-$ sed -i ... <ファイル名>
+vagrant@vagrant-ubuntu-trusty-64:/vagrant/translation-project$ for md in $(find manual/ -name "*.md"); do \
+> sed -i'.bak' 's/<!---/!!---/' ${md}; \
+> sed -i '/<!--/,/-->/d' ${md}; \
+> sed -i 's/!!---/<!---/' ${md}; \
+> done
 ```
 
-とすればよい。
+`bak` にバックアップされ、`md` からコメントアウトが除去される。
+```sh
+vagrant@vagrant-ubuntu-trusty-64:/vagrant/translation-project$ git status | grep -B 4 manual/Home.md
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git checkout -- <file>..." to discard changes in working directory)
 
-----
-## 既存の翻訳ファイルから .po を作る
+	modified:   manual/Home.md
+--
 
-コメントアウト部分を除去したら、
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+
+	manual/Home.md.bak
+
+vagrant@vagrant-ubuntu-trusty-64:/vagrant/translation-project$ git diff manual/Home.md | head -10
+diff --git a/manual/Home.md b/manual/Home.md
+index 8000934..e7af6d8 100644
+--- a/manual/Home.md
++++ b/manual/Home.md
+@@ -1,24 +1,10 @@
+ <!--- Copyright (C) 2009-2015 Typesafe Inc. <http://www.typesafe.com> -->
+-<!--
+-# Play %PLAY_VERSION% documentation
+--->
+ # Play %PLAY_VERSION% ドキュメント
+```
+
+この状態で
 
 - `-m` 原文ファイル
 - `-l` 翻訳ファイル
@@ -225,136 +277,13 @@ $ sed -i ... <ファイル名>
 を指定して `po4a-gettextize` する。
 
 ```sh
-$ po4a-gettextize -f text -o markdown -M UTF-8 \
--m playframework/documentation/manual/working/scalaGuide/main/forms/ScalaForms.md \
--l translation-project/manual/working/scalaGuide/main/forms/ScalaForms.md \
--p translation-project/po/working/scalaGuide/main/forms/ScalaForms.md_ja.po
+vagrant@vagrant-ubuntu-trusty-64:/vagrant/translation-project$ cd /vagrant/
 
-$ head -30 translation-project/po/working/scalaGuide/main/forms/ScalaForms.md_ja.po 
-# SOME DESCRIPTIVE TITLE
-# Copyright (C) YEAR Free Software Foundation, Inc.
-# This file is distributed under the same license as the PACKAGE package.
-# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
-#
-#, fuzzy
-msgid ""
-msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2017-08-01 20:26+0000\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"Language: \n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-
-#. type: Plain text
-#: playframework/documentation/manual/working/scalaGuide/main/forms/ScalaForms.md:2
-#, fuzzy, no-wrap
-msgid "<!--- Copyright (C) 2009-2015 Typesafe Inc. <http://www.typesafe.com> -->\n"
-msgstr "<!--- Copyright (C) 2009-2015 Typesafe Inc. <http://www.typesafe.com> -->\n"
-
-#. type: Title #
-#: playframework/documentation/manual/working/scalaGuide/main/forms/ScalaForms.md:2
-#, fuzzy, no-wrap
-msgid "Handling form submission"
-msgstr "フォームの送信"
+vagrant@vagrant-ubuntu-trusty-64:/vagrant/translation-project$ find playframework/documentation/ -name "*.md" | \
+> sed 's/playframework\/documentation\/manual/g' | \
+> xargs -i \
+> po4a-gettextize -f text -o markdown -M UTF-8 \
+> -m playframework/documentation/manual/{} \
+> -l translation-project/manual/{} \
+> -p translation-project/po/{}.po
 ```
-
-----
-## 既存の翻訳ファイルから生成した po の内容で翻訳ファイルを作る
-
-まず翻訳対象ファイルの po ファイルを作る。
-
-```sh
-vagrant@vagrant-ubuntu-trusty-64:/vagrant$ po4a-updatepo -f text -o markdown -M UTF-8 \
-> -m playframework/documentation/manual/scalaGuide/main/forms/ScalaForms.md \
-> -p translation-project/manual/working/scalaGuide/main/forms/ScalaForms.md_ja.po
-```
-
-次に、既存の翻訳ファイルから生成した po の内容をマージする。
-
-POEdit を使って手動で実施するか、
-- [How To Merge Two PO Files Using POEdit | MarketPressThemes](http://www.marketpressthemes.com/blog/how-to-merge-two-po-files-using-poedit/)
-
-`msgmerge` コマンドで実施する。
-- [gettext - Is it possible to combine two .po translation files together? - Stack Overflow](https://stackoverflow.com/questions/1561897/is-it-possible-to-combine-two-po-translation-files-together/14581317#14581317)
-```sh
-$ msgmerge \
-> ScalaForms.md_ja.po \
-> translation-project/manual/scalaGuide/main/forms/ScalaForms.md_ja.po \
-> -o translation-project/manual/scalaGuide/main/forms/ScalaForms.md_ja.po.new
-...................................................................... done.
-```
-
-
-```sh
-$ grep -A 7 fuzzy translation-project/manual/working/scalaGuide/main/forms/ScalaForms.md_ja.po | tail -15
-"Or you can define a default mapping on the number using [`Forms.default`]"
-"(api/scala/play/api/data/Forms$.html):"
-msgstr ""
-"あるいは、[`Forms.default`](api/scala/play/api/data/Forms$.html) を使って番号"
-"にデフォルトのマッピングを定義することもできます。"
-
---
-#, fuzzy
-msgid ""
-"If you want a form to have a static value for a field, use [`Forms.ignored`]"
-"(api/scala/play/api/data/Forms$.html):"
-msgstr ""
-"フォームにフィールドの静的な値を持たせたい場合は、[`Forms.ignored`](api/"
-"scala/play/api/data/Forms$.html) を使います。"
-```
-
-`msgattrib` で fuzzy マークを取り除く。
-- [translation - Removing all fuzzy entries of a PO file - Stack Overflow](https://stackoverflow.com/questions/7372414/removing-all-fuzzy-entries-of-a-po-file/28635512#28635512)
-```sh
-$ msgattrib --clear-fuzzy -o ScalaForms.md_ja.po.new ScalaForms.md_ja.po.new
-```
-
-最後に、既存の翻訳から生成した po ファイルの内容で翻訳ファルを生成する。
-
-```sh
-$ po4a-translate -f text -o markdown -M UTF-8 -k 0 \
-> -m playframework/documentation/manual/scalaGuide/main/forms/ScalaForms.md \
-> -p translation-project/manual/scalaGuide/main/forms/ScalaForms.md_ja.po \
-> -l translation-project/manual/scalaGuide/main/forms/ScalaForms.md
-```
-
-できた。
-```sh
-$ head -10 translation-project/manual/scalaGuide/main/forms/ScalaForms.md
-<!--- Copyright (C) 2009-2015 Typesafe Inc. <http://www.typesafe.com> -->
-# フォームの送信
-
-## 概要
-
-フォームの処理と送信は、Web アプリケーションの重要な構成要素のひとつです。 Play
-には、シンプルなフォーム処理を扱いやすく、そして複雑なフォーム処理を扱うことのできる機能が搭載されています。
-
-Play のフォーム処理アプローチは、データをバインドするという概念に基づいています。POST リクエストからデータを受け取ると、Play
-はフォーマットされた値を探し、それらを [`Form`](api/scala/play/api/data/Form.html)
-```
-
-が、原文では一行の文章が複数行に改行される点は解消したい。
-```sh
-$ head -10 playframework/documentation/manual/scalaGuide/main/forms/ScalaForms.md
-<!--- Copyright (C) 2009-2013 Typesafe Inc. <http://www.typesafe.com> -->
-# Handling form submission
-
-## Overview
-
-Form handling and submission is an important part of any web application.  Play comes with features that make handling simple forms easy and complex forms possible.
-
-Play's form handling approach is based around the concept of binding data.  When data comes in from a POST request, Play will look for formatted values and bind them to a [`Form`](api/scala/index.html#play.api.data.Form) object.  From there, Play can use the bound form to value a case class with data, call custom validations, and so on.
-
-Typically forms are used directly from a `Controller` instance.  However, [`Form`](api/scala/index.html#play.api.data.Form) definitions do not have to match up exactly with case classes or models: they are purely for handling input and it is reasonable to use a distinct `Form` for a distinct POST.
-```
-
-
-
-## refs
-
-- [翻訳にまつわるエトセトラ // Speaker Deck](https://speakerdeck.com/ayato0211/fan-yi-nimatuwaruetosetora)
-- [po4a - ようこそ](https://po4a.alioth.debian.org/index.php.ja)
