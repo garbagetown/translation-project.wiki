@@ -287,3 +287,20 @@ vagrant@vagrant-ubuntu-trusty-64:/vagrant/translation-project$ find playframewor
 > -l translation-project/manual/{} \
 > -p translation-project/po/{}.po
 ```
+
+死んだ...
+```sh
+po4a gettextization: Structure disparity between original and translated files:
+msgid (at playframework/documentation/manual//detailedTopics/build/SBTCookbook.md:135) is of type 'Bullet: ' * '' while
+msgstr (at translation-project/manual//detailedTopics/build/SBTCookbook.md:135) is of type 'Bullet: '* ''.
+Original text: `UpdateLogging.Quiet` only displays errors
+Translated text: `UpdateLogging.Quiet` はエラーのみ表示します
+(result so far dumped to gettextization.failed.po)
+The gettextization failed (once again). Don't give up, gettextizing is a subtle art, but this is only needed once to convert a project to the gorgeous luxus offered by po4a to 
+translators.
+Please refer to the po4a(7) documentation, the section "HOWTO convert a pre-existing translation to po4a?" contains several hints to help you in your task
+xargs: po4a-gettextize: exited with status 255; aborting
+vagrant@vagrant-ubuntu-trusty-64:/vagrant$ git status
+fatal: Not a git repository (or any parent up to mount point /vagrant)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+```
